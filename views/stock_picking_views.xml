@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_move_line_detailed_operation_tracking" model="ir.ui.view">
+        <field name="name">stock.move.line.detailed.operation.tracking</field>
+        <field name="model">stock.move.line</field>
+        <field name="inherit_id" ref="stock.view_stock_move_line_detailed_operation_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='qty_done']" position="after">
+                <field name="express_tracking_number" optional="show"
+                       attrs="{'column_invisible': [('parent.picking_type_code', '!=', 'outgoing')]}"/>
+                <field name="express_carrier_id" optional="show"
+                       attrs="{'column_invisible': [('parent.picking_type_code', '!=', 'outgoing')]}"/>
+                <button name="action_track_express_line" type="object"
+                        icon="fa-search" class="oe_link"
+                        attrs="{'invisible': ['|', ('express_tracking_number', '=', False), ('parent.picking_type_code', '!=', 'outgoing')]}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_move_line_operation_tracking" model="ir.ui.view">
+        <field name="name">stock.move.line.operation.tracking</field>
+        <field name="model">stock.move.line</field>
+        <field name="inherit_id" ref="stock.view_stock_move_line_operation_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='qty_done']" position="after">
+                <field name="express_tracking_number" optional="show"
+                       attrs="{'column_invisible': [('parent.picking_code', '!=', 'outgoing')]}"/>
+                <field name="express_carrier_id" optional="show"
+                       attrs="{'column_invisible': [('parent.picking_code', '!=', 'outgoing')]}"/>
+                <button name="action_track_express_line" type="object"
+                        icon="fa-search" class="oe_link"
+                        attrs="{'invisible': ['|', ('express_tracking_number', '=', False), ('picking_code', '!=', 'outgoing')]}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_picking_form_express_carrier_names" model="ir.ui.view">
+        <field name="name">stock.picking.form.express.carrier.names</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="delivery.view_picking_withcarrier_out_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='carrier_data']/field[@name='carrier_id']" position="after">
+                <field name="express_carrier_names"
+                       attrs="{'invisible': [('express_carrier_names', '=', False)]}"/>
+            </xpath>
+            <xpath expr="//group[@name='carrier_data']/field[@name='carrier_id']" position="attributes">
+                <attribute name="string">主物流商</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <template id="report_delivery_document_multi_carrier_copy3"
+              inherit_id="studio_customization.report_delivery_docu_1031d3bf-e24d-4b53-a334-39aa61d2f9d4"
+              name="Delivery Slip Copy 3 - Multi Carrier">
+        <xpath expr="//p[@t-field='o.carrier_id']" position="replace">
+            <p t-esc="o.express_carrier_names or o.carrier_id.display_name"/>
+        </xpath>
+    </template>
+
+    <template id="report_delivery_document_multi_carrier_copy2"
+              inherit_id="studio_customization.report_delivery_docu_efa47338-d295-46ce-8df3-b39e8d735a41"
+              name="Delivery Slip Copy 2 - Multi Carrier">
+        <xpath expr="//span[@t-field='o.carrier_id.display_name']" position="replace">
+            <span t-esc="o.express_carrier_names or o.carrier_id.display_name"/>
+        </xpath>
+    </template>
+
+    <template id="report_delivery_document_multi_carrier_copy1"
+              inherit_id="studio_customization.report_delivery_docu_7e5b9f58-5085-48de-867b-a40d5656c148"
+              name="Delivery Slip Copy 1 - Multi Carrier">
+        <xpath expr="//p[@t-field='o.carrier_id']" position="replace">
+            <p t-esc="o.express_carrier_names or o.carrier_id.display_name"/>
+        </xpath>
+    </template>
+</odoo>

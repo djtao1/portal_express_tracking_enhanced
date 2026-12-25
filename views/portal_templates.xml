@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="sale_order_portal_tracking_line_enhanced"
+              inherit_id="portal_express_tracking.sale_order_portal_tracking_line"
+              name="Portal Order Line Tracking Number (Per Move)">
+        <xpath expr="//td[@id='product_name']/t[@t-foreach='tracking_pickings']" position="attributes">
+            <attribute name="t-if">False</attribute>
+        </xpath>
+    </template>
+
+    <template id="sale_order_portal_hide_delivery_list"
+              inherit_id="sale_stock.sale_order_portal_content_inherit_sale_stock"
+              name="Hide Separate Delivery List">
+        <xpath expr="//div[@id='informations']/t[@t-if='sale_order.picking_ids']" position="attributes">
+            <attribute name="t-if">False</attribute>
+        </xpath>
+    </template>
+
+    <template id="sale_order_portal_tracking_column"
+              inherit_id="sale.sale_order_portal_content"
+              priority="30"
+              name="Portal Order Line Tracking Number Column">
+        <xpath expr="//table[@id='sales_order_table']/thead/tr/th[1]" position="after">
+            <th class="text-left">交货单 / 快递单号</th>
+        </xpath>
+
+        <xpath expr="//table[@id='sales_order_table']//td[@id='product_name']" position="after">
+            <td class="text-left">
+                <t t-set="line_pickings" t-value="line.move_ids.mapped('picking_id').filtered(lambda p: p.picking_type_id.code != 'internal')"/>
+                <t t-foreach="line_pickings" t-as="picking">
+                    <div class="small mt-1">
+                        <a t-attf-href="/my/picking/pdf/#{picking.id}?#{keep_query()}" class="font-weight-bold">
+                            <t t-esc="picking.name"/>
+                        </a>
+                        <span class="text-muted ml-2">
+                            <span t-if="picking.state == 'done'" t-field="picking.date_done" t-options="{'date_only': True}"/>
+                            <span t-else="" t-field="picking.scheduled_date" t-options="{'date_only': True}"/>
+                        </span>
+                        <span t-if="picking.state == 'done'" class="badge badge-success ml-1">已发货</span>
+                        <span t-if="picking.state == 'cancel'" class="badge badge-danger ml-1">已取消</span>
+                        <span t-if="picking.state in ['draft', 'waiting', 'confirmed', 'assigned']" class="badge badge-info ml-1">准备</span>
+                    </div>
+
+                    <t t-set="picking_moves" t-value="line.move_ids.filtered(lambda m: m.picking_id == picking and m.express_tracking_number)"/>
+                    <t t-if="picking_moves">
+                        <t t-foreach="picking_moves" t-as="move">
+                            <t t-set="tracking_nums" t-value="[n.strip() for n in move.express_tracking_number.replace('；', ',').replace('，', ',').replace(';', ',').replace(' ', ',').split(',') if n.strip()]"/>
+                            <t t-foreach="tracking_nums" t-as="tnum">
+                                <t t-set="clean_tnum" t-value="tnum.encode('ascii', 'ignore').decode().strip()"/>
+                                <div class="small" t-if="len(clean_tnum) &gt;= 6">
+                                    <a t-attf-href="/my/tracking/#{picking.id}?tracking_number=#{clean_tnum}&amp;access_token=#{sale_order.access_token}">
+                                        <t t-esc="clean_tnum"/>
+                                    </a>
+                                    <span class="text-muted" t-if="move.express_carrier_id"> · <t t-esc="move.express_carrier_id.name"/></span>
+                                    <span class="text-muted" t-elif="picking.carrier_id"> · <t t-esc="picking.carrier_id.name"/></span>
+                                </div>
+                            </t>
+                        </t>
+                    </t>
+                    <t t-elif="picking.carrier_tracking_ref">
+                        <t t-set="tracking_nums" t-value="[n.strip() for n in picking.carrier_tracking_ref.replace('；', ',').replace('，', ',').replace(';', ',').replace(' ', ',').split(',') if n.strip()]"/>
+                        <t t-foreach="tracking_nums" t-as="tnum">
+                            <t t-set="clean_tnum" t-value="tnum.encode('ascii', 'ignore').decode().strip()"/>
+                            <div class="small" t-if="len(clean_tnum) &gt;= 6">
+                                <a t-attf-href="/my/tracking/#{picking.id}?tracking_number=#{clean_tnum}&amp;access_token=#{sale_order.access_token}">
+                                    <t t-esc="clean_tnum"/>
+                                </a>
+                                <span class="text-muted" t-if="picking.carrier_id"> · <t t-esc="picking.carrier_id.name"/></span>
+                            </div>
+                        </t>
+                    </t>
+
+                    <t t-if="picking.carrier_id.get_return_label_from_portal and picking.return_label_ids">
+                        <div class="small">
+                            <a t-attf-href="/web/content/#{picking.return_label_ids[:1].id}" target="_blank">打印退货标签</a>
+                        </div>
+                    </t>
+                </t>
+            </td>
+        </xpath>
+    </template>
+
+</odoo>
